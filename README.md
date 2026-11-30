@@ -16,14 +16,22 @@ The paper describes GNSS zenith total delay from the [Nevada Geodetic Laboratory
 
 ## Code
 
-### Run the two-model workflow
+### Quick start with one test file
 
 ```bash
 python -m pip install -r requirements.txt
-python code/run_workflow.py /path/to/station_2022_208_6.mat outputs/day208 --model both
+python code/run_workflow.py testdata/stations.csv outputs/demo --model both --with-era5
 ```
 
+**Input:** [`testdata/stations.csv`](testdata/stations.csv) contains 12 synthetic stations for one example epoch. The locations, IWV targets and ERA5-style baseline values are illustrative. The demo requires no downloaded datasets.
+
+**Output:** `outputs/demo/rbf-svr/` and `outputs/demo/ls-svm/` each contain `stations.csv` with out-of-fold predictions and residuals, and `metrics.json` with error metrics, baseline metrics and selected hyperparameters. Use a new output directory for each run.
+
+### Run with your own input
+
 Use `--model rbf-svr` or `--model ls-svm` to run just one model. Supply one UTC epoch with distinct station codes. For the additional outputs below, use files for the same epoch. The output directory must be new.
+
+For CSV input, the required columns are `station_code`, `longitude`, `latitude`, `elevation_m`, `mean_temperature_k` and `iwv_mm`. Add `era5_iwv_mm` when using `--with-era5`. Provide at least six distinct station rows. The grid and radiosonde options below use separately supplied inputs.
 
 ```bash
 python code/run_workflow.py /path/to/ERA5_IWV.mat outputs/day208_full --model both --with-era5 --grid-folder /path/to/All_final_iwv_gene --grid-temperature /path/to/weig_tem_208_6.mat --radiosondes /path/to/Radiosonde_2022_iwv_mean_sorted_clean.mat --radiosonde-coordinates /path/to/radiosonde_list.txt

@@ -95,6 +95,26 @@ def run_model(name, folder, ids, features, observed, era5, grid, radiosondes):
     (folder / "metrics.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 
+def load_csv_epoch(path, with_era5):
+    numeric_columns = ["longitude", "latitude", "elevation_m", "mean_temperature_k", "iwv_mm"]
+    if with_era5:
+        numeric_columns.append("era5_iwv_mm")
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        required = ["station_code", *numeric_columns]
+        missing = set(required) - set(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"Missing CSV fields: {', '.join(sorted(missing))}")
+        rows = list(reader)
+    if len(rows) < 6:
+        raise ValueError("Expected at least six station rows in the input CSV.")
+    values = np.array([[float(row[name]) for name in numeric_columns] for row in rows])
+    if not np.isfinite(values).all():
+        raise ValueError("CSV station fields must be finite.")
+    ids = [row["station_code"].strip() for row in rows]
+    return ids, values[:, :4], values[:, 4], values[:, 5] if with_era5 else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("station_file", type=Path)
@@ -113,14 +133,22 @@ def main():
     if args.output_dir.exists():
         parser.error("The output directory already exists.")
     variable = "output_era5_iwv" if args.with_era5 else "GNSS_IWV_Selected"
-    station_rows = load_cells(args.station_file, variable, 10 if args.with_era5 else 9)
-    epochs = {tuple(np.asarray(row[col]).item() for col in (2, 3)) for row in station_rows}
-    if len(epochs) != 1:
-        parser.error("Supply records from exactly one station epoch.")
-    ids = [station_name(row[0]) for row in station_rows]
+    if args.station_file.suffix.lower() == ".csv":
+        if args.radiosondes:
+            parser.error("Radiosonde comparison requires a MAT input with a day and hour.")
+        try:
+            ids, features, observed, era5 = load_csv_epoch(args.station_file, args.with_era5)
+        except (OSError, ValueError, TypeError) as exc:
+            parser.error(str(exc))
+    else:
+        station_rows = load_cells(args.station_file, variable, 10 if args.with_era5 else 9)
+        epochs = {tuple(np.asarray(row[col]).item() for col in (2, 3)) for row in station_rows}
+        if len(epochs) != 1:
+            parser.error("Supply records from exactly one station epoch.")
+        ids = [station_name(row[0]) for row in station_rows]
+        _, features, observed, era5 = load_stations(args.station_file, args.with_era5)
     if len(set(ids)) != len(ids) or any(not code.strip() for code in ids):
         parser.error("Station codes must be non-empty and unique for station-based folds.")
-    _, features, observed, era5 = load_stations(args.station_file, args.with_era5)
     grid = read_grid(args.grid_folder, args.grid_temperature) if args.grid_folder else None
     radiosondes = None
     if args.radiosondes:

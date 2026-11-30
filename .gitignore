@@ -6,3 +6,4 @@ data/
 *.mat
 *.nc
 *.csv
+!/testdata/stations.csv
