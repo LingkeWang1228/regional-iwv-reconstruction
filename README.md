@@ -16,6 +16,7 @@ The paper describes GNSS zenith total delay from the [Nevada Geodetic Laboratory
 
 | Component | Implementation |
 | --- | --- |
+| Station epoch and ERA5 alignment | [Python preparation CLI](code/prepare_station_epoch.py) for recovering archived GNSS station epochs and matching stored ERA5 IWV by station code. |
 | Per-epoch station experiment | [Python RBF-SVR workflow](code/regional_svr.py), extracted from the archived `svm_pre improve_figs` notebook and linked to the station MAT files in the original EGU 2024 re-test. |
 | ERA5 model-level preprocessing | [MATLAB IWV collector](code/matlab/collect_era5_model_level_iwv.m), adapted from `ERA5_collect.m` with an input directory argument and separated from map generation. |
 | Geospatial and evaluation utilities | [MATLAB utilities](code/matlab/) for regular-grid refinement, bilinear interpolation, station-height meteorological adjustment and exact-key IWV matching. |
@@ -30,6 +31,18 @@ python code/regional_svr.py /path/to/each_epoch/station_2022_201_18.mat outputs/
 The input is a MATLAB array or cell matrix named `GNSS_IWV_Selected`. The workflow uses columns 2 (station index), 5 (latitude), 6 (longitude), 7 (altitude), 8 (IWV in mm) and 9 (mean temperature), counted from one. The CSV contains observed and predicted IWV and observed-minus-predicted residuals.
 
 This archived experiment uses scikit-learn RBF-SVR. The paper describes LS-SVM and the exact paper-matched implementation remains under review. The archived tuning stage scales the full epoch before a random 5% holdout, then selects C by five-fold cross-validation with `gamma="auto"`. The leave-one-out stage reuses C and fits its scaler per fold with the SVR default gamma. These are exploratory diagnostics and should not be treated as independent validation of the paper.
+
+### Recover a station epoch and compare with stored ERA5 IWV
+
+```bash
+python code/prepare_station_epoch.py split /path/to/GNSS_IWV_DEL.mat /path/to/GNSS_name_index.mat --day 208 --hour 6 outputs/stations.mat
+python code/prepare_station_epoch.py attach-era5 outputs/stations.mat /path/to/Output_2022_208_6/ERA5_IWV.mat outputs/matched.mat
+python code/regional_svr.py outputs/matched.mat outputs/comparison.csv --with-era5
+```
+
+The station split follows the archived `reselsect.m` logic. The ERA5 command attaches existing collocations from `output_era5_iwv`, checks the epoch, station coordinates and observation fields, and preserves the re-test station order and numbering. The original baseline file may contain extra stations. The comparison CSV adds ERA5 IWV and the observed-minus-ERA5 residual, both in mm. The MAT inputs contain study observations or derived products and are obtained separately.
+
+The six 06:00 UTC epochs shown in Figure 8 (days 1, 52, 120, 208, 246 and 256) were recovered and compared field by field with the archived re-test inputs. The stored ERA5 baselines were matched for every selected station in those six epochs. This verifies the input preparation and alignment for those dates. The paper's reported model predictions and scores require the original LS-SVM implementation.
 
 ### Run the MATLAB ERA5 preprocessing
 
