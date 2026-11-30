@@ -2,7 +2,7 @@
 
 Lingke Wang and Hansjörg Kutterer developed a least-squares support vector machine approach to reconstruct integrated water vapour from GNSS observations across the Upper Rhine Graben and surrounding region.
 
-> **Research code scope.** The article reports a least-squares support vector machine (LS-SVM). The archived prediction scripts in this repository implement scikit-learn RBF-SVR. The recovered station inputs and selected archived outputs have been verified. The exact source used to generate the paper's reported LS-SVM results remains unconfirmed.
+> **Research code scope.** The article reports a least-squares support vector machine (LS-SVM). The comparison workflow below includes a new LS-SVM regression implementation alongside RBF-SVR. The original source behind the paper's reported scores remains unconfirmed. The archived notebook-derived scripts reproduce selected RBF-SVR outputs and remain available separately.
 
 ## Paper
 
@@ -15,6 +15,25 @@ The PDF is the unchanged version of record by Lingke Wang and Hansjörg Kutterer
 The paper describes GNSS zenith total delay from the [Nevada Geodetic Laboratory](https://geodesy.unr.edu/), [ERA5](https://cds.climate.copernicus.eu/) reanalysis and [IGRA](https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive) radiosonde reference observations. See the methods and notes in the article for the source details. Obtain inputs from their providers under the applicable terms.
 
 ## Code
+
+### Run the two-model workflow
+
+```bash
+python -m pip install -r requirements.txt
+python code/run_workflow.py /path/to/station_2022_208_6.mat outputs/day208 --model both
+```
+
+Use `--model rbf-svr` or `--model ls-svm` to run just one model. Supply one UTC epoch with distinct station codes. For the additional outputs below, use files for the same epoch. The output directory must be new.
+
+```bash
+python code/run_workflow.py /path/to/ERA5_IWV.mat outputs/day208_full --model both --with-era5 --grid-folder /path/to/All_final_iwv_gene --grid-temperature /path/to/weig_tem_208_6.mat --radiosondes /path/to/Radiosonde_2022_iwv_mean_sorted_clean.mat --radiosonde-coordinates /path/to/radiosonde_list.txt
+```
+
+Each model gets its own directory with out-of-fold `stations.csv` and `metrics.json`. With `--with-era5`, the input must contain `output_era5_iwv`. The CSV includes the archived ERA5 reference and the metrics compare it on the evaluated station rows. Optional grid and radiosonde inputs produce `iwv_grid.mat` and `radiosondes.csv` using the model refit on the full GNSS epoch. To use the re-test station set with ERA5, first run the alignment command below.
+
+Both models use the same five outer station folds and four inner tuning folds. Feature scaling is fitted inside each training fold. Both tune `C` over 0.1, 1, 10 and 100 and RBF `gamma` over 0.025, 0.25 and 2.5. RBF-SVR uses scikit-learn with epsilon fixed at 0.1 mm. LS-SVM solves the squared-error regression system with an unpenalized intercept, using `K + I/C` and `K(x,z) = exp(-gamma * ||x-z||^2)`. These defaults define the new comparison protocol. The resulting metrics describe the supplied epoch and do not reproduce the published study's experimental scores.
+
+### Archived components
 
 | Component | Implementation |
 | --- | --- |
