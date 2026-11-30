@@ -27,8 +27,8 @@ def load_stations(path, with_era5=False):
     return numeric[:, 0], numeric[:, 1:5], numeric[:, 5], numeric[:, 6] if with_era5 else None
 
 
-def evaluate(features, observed):
-    """Preserve the two evaluation stages and hyperparameters of the notebook."""
+def tune_epoch(features, observed):
+    """Preserve the tuning stage and hyperparameters of the notebook."""
     scaled = StandardScaler().fit_transform(features)
     train_x, test_x, train_y, test_y = train_test_split(
         scaled, observed, test_size=0.05, random_state=42
@@ -39,15 +39,26 @@ def evaluate(features, observed):
     )
     search.fit(train_x, train_y)
     holdout_rmse = np.sqrt(np.mean((test_y - search.predict(test_x)) ** 2))
+    return search.best_params_["C"], holdout_rmse
 
+
+def evaluate(features, observed):
+    best_c, holdout_rmse = tune_epoch(features, observed)
     predicted = np.empty_like(observed)
     for index in range(len(observed)):
         training = np.arange(len(observed)) != index
         scaler = StandardScaler().fit(features[training])
-        model = SVR(kernel="rbf", C=search.best_params_["C"])
+        model = SVR(kernel="rbf", C=best_c)
         model.fit(scaler.transform(features[training]), observed[training])
         predicted[index] = model.predict(scaler.transform(features[index:index + 1]))[0]
-    return search.best_params_["C"], holdout_rmse, predicted
+    return best_c, holdout_rmse, predicted
+
+
+def fit_epoch(features, observed):
+    best_c, _ = tune_epoch(features, observed)
+    scaler = StandardScaler().fit(features)
+    model = SVR(kernel="rbf", C=best_c).fit(scaler.transform(features), observed)
+    return scaler, model, best_c
 
 
 def main():

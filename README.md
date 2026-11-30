@@ -18,6 +18,8 @@ The paper describes GNSS zenith total delay from the [Nevada Geodetic Laboratory
 | --- | --- |
 | Station epoch and ERA5 alignment | [Python preparation CLI](code/prepare_station_epoch.py) for recovering archived GNSS station epochs and matching stored ERA5 IWV by station code. |
 | Per-epoch station experiment | [Python RBF-SVR workflow](code/regional_svr.py), extracted from the archived `svm_pre improve_figs` notebook and linked to the station MAT files in the original EGU 2024 re-test. |
+| Terrain-grid experiment | [Python grid predictor](code/predict_iwv_grid.py), adapted from `DEM_final_iwv_generation.ipynb` in the original `DATA_FUSION` workspace. |
+| Radiosonde comparison | [Python radiosonde predictor](code/predict_radiosonde.py), adapted from `EGU-Radiosonde.ipynb` in the same workspace. |
 | ERA5 model-level preprocessing | [MATLAB IWV collector](code/matlab/collect_era5_model_level_iwv.m), adapted from `ERA5_collect.m` with an input directory argument and separated from map generation. |
 | Geospatial and evaluation utilities | [MATLAB utilities](code/matlab/) for regular-grid refinement, bilinear interpolation, station-height meteorological adjustment and exact-key IWV matching. |
 
@@ -43,6 +45,22 @@ python code/regional_svr.py outputs/matched.mat outputs/comparison.csv --with-er
 The station split follows the archived `reselsect.m` logic. The ERA5 command attaches existing collocations from `output_era5_iwv`, checks the epoch, station coordinates and observation fields, and preserves the re-test station order and numbering. The original baseline file may contain extra stations. The comparison CSV adds ERA5 IWV and the observed-minus-ERA5 residual, both in mm. The MAT inputs contain study observations or derived products and are obtained separately.
 
 The six 06:00 UTC epochs shown in Figure 8 (days 1, 52, 120, 208, 246 and 256) were recovered and compared field by field with the archived re-test inputs. The stored ERA5 baselines were matched for every selected station in those six epochs. This verifies the input preparation and alignment for those dates. The paper's reported model predictions and scores require the original LS-SVM implementation.
+
+### Run the archived terrain-grid experiment
+
+```bash
+python code/predict_iwv_grid.py /path/to/ERA5_IWV.mat /path/to/All_final_iwv_gene /path/to/weig_tem_208_6.mat outputs/iwv_grid.mat
+```
+
+Use the archived `ERA5_IWV.mat` and the weighted-temperature file from the same epoch. The grid folder supplies `latitudes.mat`, `longitudes.mat` and `elevation_data.mat`. The command uses longitude, latitude, elevation and weighted mean temperature in the archived order. It refits the RBF-SVR on the full station epoch after tuning and saves the coordinate vectors and latitude-by-longitude array `iwv_mm`. This is the grid branch of the archived RBF-SVR experiment.
+
+### Compare the archived model with radiosondes
+
+```bash
+python code/predict_radiosonde.py /path/to/station_2022_208_6.mat /path/to/Radiosonde_2022_iwv_mean_sorted_clean.mat /path/to/radiosonde_list.txt outputs/radiosondes.csv
+```
+
+Use the earlier `DATA_FUSION` station epoch for direct comparison with the saved radiosonde notebook output. The CLI selects the 2022 soundings for the day and UTC hour in the GNSS input. It reads the `sortedC_clean` array and a whitespace-delimited station list with code, latitude and longitude as its first three fields. The CSV gives observed and predicted IWV and their difference in mm. This branch fits the archived RBF-SVR on GNSS observations, then evaluates predictions at the radiosonde locations.
 
 ### Run the MATLAB ERA5 preprocessing
 
