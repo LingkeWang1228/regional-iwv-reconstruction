@@ -2,8 +2,6 @@
 
 Lingke Wang and Hansjörg Kutterer developed a least-squares support vector machine approach to reconstruct integrated water vapour from GNSS observations across the Upper Rhine Graben and surrounding region.
 
-> **Research code scope.** The article reports a least-squares support vector machine (LS-SVM). The comparison workflow below includes a new LS-SVM regression implementation alongside RBF-SVR. The original source behind the paper's reported scores remains unconfirmed. The archived notebook-derived scripts reproduce selected RBF-SVR outputs and remain available separately.
-
 ## Paper
 
 Wang, L., & Kutterer, H. (2025). An advanced regional integrated water vapor estimation model utilizing least squares support vector machine for the upper Rhine graben region. *GPS Solutions*, 29, 59. [Publisher version](https://doi.org/10.1007/s10291-024-01796-3) · [PDF in this repository](paper/wang-kutterer-2025-gps-solutions.pdf) · [KIT record](https://publikationen.bibliothek.kit.edu/1000180252)
@@ -39,7 +37,7 @@ python code/run_workflow.py /path/to/ERA5_IWV.mat outputs/day208_full --model bo
 
 Each model gets its own directory with out-of-fold `stations.csv` and `metrics.json`. With `--with-era5`, the input must contain `output_era5_iwv`. The CSV includes the archived ERA5 reference and the metrics compare it on the evaluated station rows. Optional grid and radiosonde inputs produce `iwv_grid.mat` and `radiosondes.csv` using the model refit on the full GNSS epoch. To use the re-test station set with ERA5, first run the alignment command below.
 
-Both models use the same five outer station folds and four inner tuning folds. Feature scaling is fitted inside each training fold. Both tune `C` over 0.1, 1, 10 and 100 and RBF `gamma` over 0.025, 0.25 and 2.5. RBF-SVR uses scikit-learn with epsilon fixed at 0.1 mm. LS-SVM solves the squared-error regression system with an unpenalized intercept, using `K + I/C` and `K(x,z) = exp(-gamma * ||x-z||^2)`. These defaults define the new comparison protocol. The resulting metrics describe the supplied epoch and do not reproduce the published study's experimental scores.
+Both models use the same five outer station folds and four inner tuning folds. Feature scaling is fitted inside each training fold. Both tune `C` over 0.1, 1, 10 and 100 and RBF `gamma` over 0.025, 0.25 and 2.5. RBF-SVR uses scikit-learn with epsilon fixed at 0.1 mm. LS-SVM solves the squared-error regression system with an unpenalized intercept, using `K + I/C` and `K(x,z) = exp(-gamma * ||x-z||^2)`. The workflow reports metrics for the supplied input under this comparison protocol.
 
 ### Archived components
 
@@ -61,7 +59,7 @@ python code/regional_svr.py /path/to/each_epoch/station_2022_201_18.mat outputs/
 
 The input is a MATLAB array or cell matrix named `GNSS_IWV_Selected`. The workflow uses columns 2 (station index), 5 (latitude), 6 (longitude), 7 (altitude), 8 (IWV in mm) and 9 (mean temperature), counted from one. The CSV contains observed and predicted IWV and observed-minus-predicted residuals.
 
-This archived experiment uses scikit-learn RBF-SVR. The paper describes LS-SVM and the exact paper-matched implementation remains under review. The archived tuning stage scales the full epoch before a random 5% holdout, then selects C by five-fold cross-validation with `gamma="auto"`. The leave-one-out stage reuses C and fits its scaler per fold with the SVR default gamma. These are exploratory diagnostics and should not be treated as independent validation of the paper.
+This archived experiment uses scikit-learn RBF-SVR. The archived tuning stage scales the full epoch before a random 5% holdout, then selects C by five-fold cross-validation with `gamma="auto"`. The leave-one-out stage reuses C and fits its scaler per fold with the SVR default gamma.
 
 ### Recover a station epoch and compare with stored ERA5 IWV
 
@@ -73,7 +71,7 @@ python code/regional_svr.py outputs/matched.mat outputs/comparison.csv --with-er
 
 The station split follows the archived `reselsect.m` logic. The ERA5 command attaches existing collocations from `output_era5_iwv`, checks the epoch, station coordinates and observation fields, and preserves the re-test station order and numbering. The original baseline file may contain extra stations. The comparison CSV adds ERA5 IWV and the observed-minus-ERA5 residual, both in mm. The MAT inputs contain study observations or derived products and are obtained separately.
 
-The six 06:00 UTC epochs shown in Figure 8 (days 1, 52, 120, 208, 246 and 256) were recovered and compared field by field with the archived re-test inputs. The stored ERA5 baselines were matched for every selected station in those six epochs. This verifies the input preparation and alignment for those dates. The paper's reported model predictions and scores require the original LS-SVM implementation.
+The six 06:00 UTC epochs shown in Figure 8 (days 1, 52, 120, 208, 246 and 256) were recovered and compared field by field with the archived re-test inputs. The stored ERA5 baselines were matched for every selected station in those six epochs. This verifies the input preparation and alignment for those dates.
 
 ### Run the archived terrain-grid experiment
 
