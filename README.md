@@ -2,6 +2,8 @@
 
 Lingke Wang and Hansjörg Kutterer developed a least-squares support vector machine approach to reconstruct integrated water vapour from GNSS observations across the Upper Rhine Graben and surrounding region.
 
+> **Research code scope.** The article reports a least-squares support vector machine (LS-SVM). The archived prediction scripts in this repository implement scikit-learn RBF-SVR. The recovered station inputs and selected archived outputs have been verified. The exact source used to generate the paper's reported LS-SVM results remains unconfirmed.
+
 ## Paper
 
 Wang, L., & Kutterer, H. (2025). An advanced regional integrated water vapor estimation model utilizing least squares support vector machine for the upper Rhine graben region. *GPS Solutions*, 29, 59. [Publisher version](https://doi.org/10.1007/s10291-024-01796-3) · [PDF in this repository](paper/wang-kutterer-2025-gps-solutions.pdf) · [KIT record](https://publikationen.bibliothek.kit.edu/1000180252)
